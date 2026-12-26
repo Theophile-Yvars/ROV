@@ -1,0 +1,8 @@
+# Fichiers d'exécution du pont FreeCAD (messages éphémères)
+bridge/inbox/
+bridge/outbox/
+bridge/done/
+
+# Sauvegardes automatiques FreeCAD
+*.FCBak
+*.FCStd1

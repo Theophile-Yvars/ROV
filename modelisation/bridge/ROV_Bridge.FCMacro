@@ -1,0 +1,194 @@
+# -*- coding: utf-8 -*-
+# ROV_Bridge.FCMacro
+# Pont en direct entre Claude Code et la session FreeCAD ouverte.
+#
+# - Surveille bridge/inbox/ : chaque fichier *.py deposé y est exécuté
+#   dans la session GUI (thread principal, via QTimer -> sûr pour Qt).
+# - Écrit le résultat dans bridge/outbox/<nom>.log (OK/ERREUR + sortie + traceback).
+# - Déplace le script exécuté dans bridge/done/.
+# - Écrit bridge/outbox/heartbeat.txt toutes les ~2 s pour signaler qu'il est actif.
+# - Relancer la macro une seconde fois ARRÊTE le pont (bascule on/off).
+#
+# Les scripts partagent un espace de noms persistant (App, Gui, Part, Base,
+# FreeCAD, FreeCADGui + helpers snap(), doc(), clear()).
+
+import os
+import io
+import sys
+import time
+import shutil
+import traceback
+import contextlib
+
+import FreeCAD
+import FreeCADGui
+from PySide import QtCore
+
+BRIDGE_DIR = r"C:\Users\theoy\Documents\Projets\ROV\modelisation\bridge"
+INBOX = os.path.join(BRIDGE_DIR, "inbox")
+OUTBOX = os.path.join(BRIDGE_DIR, "outbox")
+DONE = os.path.join(BRIDGE_DIR, "done")
+HEARTBEAT = os.path.join(OUTBOX, "heartbeat.txt")
+POLL_MS = 500
+
+
+def _make_namespace():
+    import Part
+    from FreeCAD import Base
+
+    def doc(name="ROV"):
+        """Renvoie le document `name`, le crée et l'active si besoin."""
+        d = FreeCAD.listDocuments().get(name)
+        if d is None:
+            d = FreeCAD.newDocument(name)
+        FreeCAD.setActiveDocument(d.Name)
+        if FreeCADGui.getDocument(d.Name):
+            FreeCADGui.ActiveDocument = FreeCADGui.getDocument(d.Name)
+        return d
+
+    def clear(name="ROV"):
+        """Supprime tous les objets du document `name`."""
+        d = doc(name)
+        for o in list(d.Objects):
+            try:
+                d.removeObject(o.Name)
+            except Exception:
+                pass
+        d.recompute()
+        return d
+
+    def snap(filename, view="isometric", width=1600, height=1200, fit=True,
+             background="White"):
+        """Capture la vue 3D active dans outbox/<filename> (png)."""
+        FreeCADGui.updateGui()
+        v = FreeCADGui.ActiveDocument.ActiveView
+        views = {
+            "isometric": v.viewIsometric, "iso": v.viewIsometric,
+            "front": v.viewFront, "rear": v.viewRear,
+            "top": v.viewTop, "bottom": v.viewBottom,
+            "left": v.viewLeft, "right": v.viewRight,
+        }
+        if view in views:
+            views[view]()
+        if fit:
+            v.fitAll()
+        FreeCADGui.updateGui()
+        path = filename if os.path.isabs(filename) else os.path.join(OUTBOX, filename)
+        v.saveImage(path, width, height, background)
+        print("snap ->", path)
+        return path
+
+    return {
+        "__name__": "__bridge__",
+        "FreeCAD": FreeCAD, "App": FreeCAD,
+        "FreeCADGui": FreeCADGui, "Gui": FreeCADGui,
+        "Part": Part, "Base": Base,
+        "doc": doc, "clear": clear, "snap": snap,
+        "BRIDGE_DIR": BRIDGE_DIR, "OUTBOX": OUTBOX,
+    }
+
+
+class RovBridge(object):
+    def __init__(self):
+        self.ns = _make_namespace()
+        self.timer = QtCore.QTimer()
+        self.timer.timeout.connect(self.tick)
+        self.last_beat = 0.0
+        self.busy = False
+
+    def start(self):
+        for d in (INBOX, OUTBOX, DONE):
+            if not os.path.isdir(d):
+                os.makedirs(d)
+        self.timer.start(POLL_MS)
+        self.beat(force=True)
+        FreeCAD.Console.PrintMessage("[ROV Bridge] actif - surveille %s\n" % INBOX)
+
+    def stop(self):
+        self.timer.stop()
+        try:
+            with open(HEARTBEAT, "w") as f:
+                f.write("stopped %s\n" % time.strftime("%Y-%m-%d %H:%M:%S"))
+        except Exception:
+            pass
+        FreeCAD.Console.PrintMessage("[ROV Bridge] arrêté\n")
+
+    def beat(self, force=False):
+        now = time.time()
+        if force or now - self.last_beat > 2.0:
+            self.last_beat = now
+            try:
+                with open(HEARTBEAT, "w") as f:
+                    f.write("alive %s\n" % time.strftime("%Y-%m-%d %H:%M:%S"))
+            except Exception:
+                pass
+
+    def tick(self):
+        if self.busy:
+            return
+        self.busy = True
+        try:
+            self.beat()
+            try:
+                names = sorted(n for n in os.listdir(INBOX) if n.endswith(".py"))
+            except Exception:
+                names = []
+            for name in names:
+                self.run_file(name)
+        finally:
+            self.busy = False
+
+    def run_file(self, name):
+        src_path = os.path.join(INBOX, name)
+        base = os.path.splitext(name)[0]
+        log_path = os.path.join(OUTBOX, base + ".log")
+        try:
+            with io.open(src_path, "r", encoding="utf-8-sig") as f:
+                code = f.read()
+        except Exception:
+            return  # fichier pas encore prêt, on réessaiera
+
+        FreeCAD.Console.PrintMessage("[ROV Bridge] exécution %s\n" % name)
+        out = io.StringIO()
+        status = "OK"
+        tb = ""
+        t0 = time.time()
+        try:
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                exec(compile(code, src_path, "exec"), self.ns)
+            FreeCADGui.updateGui()
+        except Exception:
+            status = "ERREUR"
+            tb = traceback.format_exc()
+            FreeCAD.Console.PrintError("[ROV Bridge] %s a échoué\n%s\n" % (name, tb))
+        dt = time.time() - t0
+
+        try:
+            with io.open(log_path, "w", encoding="utf-8") as f:
+                f.write(u"%s %s (%.2fs)\n" % (status, name, dt))
+                f.write(u"--- sortie ---\n")
+                f.write(out.getvalue())
+                if tb:
+                    f.write(u"--- traceback ---\n")
+                    f.write(tb)
+        except Exception:
+            pass
+
+        try:
+            dst = os.path.join(DONE, time.strftime("%Y%m%d-%H%M%S_") + name)
+            shutil.move(src_path, dst)
+        except Exception:
+            try:
+                os.remove(src_path)
+            except Exception:
+                pass
+
+
+# Bascule on/off : relancer la macro arrête le pont existant.
+_existing = getattr(FreeCAD, "_rov_bridge", None)
+if _existing is not None and _existing.timer.isActive():
+    _existing.stop()
+    FreeCAD._rov_bridge = None
+else:
+    FreeCAD._rov_bridge = RovBridge()
+    FreeCAD._rov_bridge.start()
