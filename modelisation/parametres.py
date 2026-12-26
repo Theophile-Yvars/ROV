@@ -23,7 +23,8 @@ GROUPES = [
     ]),
 
     ("Bouchon arrière (plaque vissée + joint caoutchouc)", [
-        ("bouchon_d",          "110 mm", "Diamètre de la plaque / bride [à confirmer]"),
+        ("bouchon_zone_d",     "=tube_d_int", "Zone utilisable de la plaque pour les traversées : Ø80, vis de fermeture à l'extérieur [confirmé]"),
+        ("bouchon_d",          "110 mm", "Diamètre total de la plaque acrylique [à confirmer]"),
         ("bouchon_ep",         "10 mm",  "Épaisseur de la plaque [à confirmer]"),
         ("bride_ep",           "10 mm",  "Épaisseur de la bride collée sur le tube [à confirmer]"),
         ("bouchon_intrusion",  "0 mm",   "Profondeur d'entrée du bouchon dans le tube [à confirmer : 0 si plaque à plat]"),
@@ -53,6 +54,8 @@ GROUPES = [
         ("pi_hauteur",      "20 mm",  "Hauteur totale avec Active Cooler, dessous du circuit -> point le plus haut [mesuré]"),
         ("pi_masse",        "47 g",   "Masse sans refroidisseur [à confirmer]"),
         ("pi_cooler_h",     "0 mm",   "Dépassement supplémentaire de l'Active Cooler (déjà inclus dans pi_hauteur) [mesuré]"),
+        ("pi_trou_bord",    "3.5 mm", "Distance trous -> petit bord côté opposé aux ports [standard Pi]"),
+        ("pi_vis_auto_d",   "2.2 mm", "Avant-trou pour vis M2.5 autotaraudeuse (fixation dans le plateau)"),
         ("pi_trous_x",      "49 mm",  "Entraxe des trous de fixation, petit côté [relevé, standard Pi]"),
         ("pi_trous_y",      "58 mm",  "Entraxe des trous de fixation, grand côté [relevé, standard Pi]"),
         ("pi_entretoise_d", "5 mm",   "Diamètre des entretoises [relevé]"),
@@ -84,6 +87,10 @@ GROUPES = [
         ("cam_vis_d",      "2.2 mm",  "Diamètre des trous (vis M2) [doc. officielle, à vérifier]"),
         ("cam_fov_diag",   "120 deg", "Champ de vision diagonal (Wide) [doc. officielle]"),
         ("cam_masse",      "10 g",    "Masse [confirmé : fiche Amazon]"),
+        ("cam_objectif_dz", "0 mm",   "Décalage vertical centre objectif - centre des 4 trous [à mesurer]"),
+        ("cam_entretoise_h", "2.5 mm", "Hauteur des entretoises derrière la carte caméra (composants + connecteur)"),
+        ("cam_vis_auto_d", "1.8 mm",  "Avant-trou pour vis M2 autotaraudeuse"),
+        ("cam_support_ep", "3 mm",    "Épaisseur du support caméra"),
     ]),
 
     ("UBEC FEICHAO 8A, entrée 7-25.5V, sortie 5/6V (Amazon)", [
@@ -102,13 +109,20 @@ GROUPES = [
         ("esc_enrobage_ep", "3 mm",   "Épaisseur de résine autour de chaque ESC, montés HORS du tube près des propulseurs [décidé]"),
     ]),
 
-    ("Capteur de pression 316L (AliExpress 1005009921154114)", [
-        ("capteur_filetage_d", "13.16 mm", "Diamètre nominal du filetage (13.16 = G1/4) [à confirmer]"),
-        ("capteur_six_pans",   "22 mm",    "Six pans sur plats [à confirmer]"),
-        ("capteur_corps_d",    "22 mm",    "Diamètre du corps [à confirmer]"),
-        ("capteur_longueur",   "50 mm",    "Longueur totale hors câble [à confirmer]"),
+    ("Capteur de pression MS5837 10 m, boîtier 316L filetage M10 (AliExpress 1005009921154114)", [
+        ("capteur_filetage_d", "10 mm",  "Filetage M10 : se monte dans un trou de 10 mm du bouchon, comme une traversée [confirmé]"),
+        ("capteur_six_pans",   "14 mm",  "Six pans de l'écrou / du corps [à mesurer]"),
+        ("capteur_longueur_int", "25 mm", "Longueur qui dépasse à l'intérieur du bouchon, hors câble [à mesurer]"),
+        ("capteur_longueur_ext", "15 mm", "Longueur qui dépasse à l'extérieur du bouchon [à mesurer]"),
     ]),
 
+    ("Traversées du bouchon arrière", [
+        ("trav_trou_d",      "10 mm", "Perçage d'une traversée WetLink / capteur M10 [à confirmer selon modèle WetLink]"),
+        ("trav_entraxe_min", "20 mm", "Entraxe minimal entre deux traversées (place pour l'écrou et la clé) [à confirmer]"),
+        ("trav_encombrement_d", "18 mm", "Diamètre de l'écrou intérieur d'une traversée [à confirmer]"),
+        ("trav_longueur_int", "15 mm", "Longueur qui dépasse à l'intérieur du bouchon [à confirmer]"),
+        ("nb_traversees",    "6",     "RJ45 (ombilical), capteur pression, alim ESC, signaux ESC, alim lampe, purge [confirmé]"),
+    ]),
     ("Module d'alimentation (AliExpress 1005011561105241)", [
         ("alim_longueur",  "30 mm", "Longueur du circuit [à confirmer]"),
         ("alim_largeur",   "25 mm", "Largeur du circuit [à confirmer]"),
@@ -137,9 +151,26 @@ GROUPES = [
         ("collier_ep",      "4 mm",   "Épaisseur des pièces de fixation [relevé]"),
     ]),
 
+    ("Berceau intérieur (2 modules PLA)", [
+        ("berceau_cadre_ep",   "6 mm",   "Épaisseur (selon l'axe) des cadres du berceau"),
+        ("berceau_rail_ep",    "2.5 mm", "Épaisseur des rails latéraux de la batterie"),
+        ("berceau_rail_z_bas", "=-28 mm", "Bas des rails (z, axe du tube = 0) : limité par la paroi"),
+        ("berceau_jeu_batt",   "0.5 mm", "Jeu latéral entre batterie et rails"),
+        ("berceau_y_debut",    "15 mm",  "Début du berceau côté bouchon (y) : 0-15 mm réservé aux traversées"),
+        ("berceau_y_batt",     "25 mm",  "Face arrière de la batterie (y) : cadre arrière de 10 mm"),
+        ("vis_d",              "3.4 mm", "Perçage de passage vis M3"),
+        ("ecrou_plats",        "5.7 mm", "Écrou M3 sur plats + jeu (logement hexagonal)"),
+        ("ecrou_ep",           "3 mm",   "Profondeur du logement d'écrou"),
+        ("collier_fente_l",    "4 mm",   "Fente pour collier de serrage : longueur"),
+        ("collier_fente_w",    "2 mm",   "Fente pour collier de serrage : largeur"),
+    ]),
+
     ("Impression 3D", [
         ("jeu_ajustement",  "0.2 mm", "Jeu pour un ajustement glissant entre deux pièces imprimées"),
         ("paroi_min",       "1.6 mm", "Paroi minimale imprimable (4 passes de 0.4 mm)"),
+        ("impr_x",          "220 mm", "Plateau d'impression X : Anet A8 [confirmé]"),
+        ("impr_y",          "220 mm", "Plateau d'impression Y : Anet A8 [confirmé]"),
+        ("impr_z",          "240 mm", "Hauteur d'impression max : Anet A8 [confirmé]"),
     ]),
 
     ("Physique", [
