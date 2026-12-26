@@ -50,8 +50,9 @@ GROUPES = [
     ("Raspberry Pi 5 (8 Go)", [
         ("pi_longueur",     "85 mm",  "Longueur de la carte [confirmé : Pi 5]"),
         ("pi_largeur",      "56 mm",  "Largeur de la carte [confirmé : Pi 5]"),
-        ("pi_hauteur",      "19 mm",  "Hauteur dessous du circuit -> haut des ports USB/Ethernet [à mesurer]"),
+        ("pi_hauteur",      "20 mm",  "Hauteur totale avec Active Cooler, dessous du circuit -> point le plus haut [mesuré]"),
         ("pi_masse",        "47 g",   "Masse sans refroidisseur [à confirmer]"),
+        ("pi_cooler_h",     "0 mm",   "Dépassement supplémentaire de l'Active Cooler (déjà inclus dans pi_hauteur) [mesuré]"),
         ("pi_trous_x",      "49 mm",  "Entraxe des trous de fixation, petit côté [relevé, standard Pi]"),
         ("pi_trous_y",      "58 mm",  "Entraxe des trous de fixation, grand côté [relevé, standard Pi]"),
         ("pi_entretoise_d", "5 mm",   "Diamètre des entretoises [relevé]"),
@@ -66,9 +67,9 @@ GROUPES = [
     ]),
 
     ("Batterie Zeee LiPo 3S 11.1V 7200mAh 80C, prise EC5 (Amazon)", [
-        ("batt_longueur",   "138 mm", "Longueur (±2 mm) [confirmé : fiche]"),
-        ("batt_largeur",    "46 mm",  "Largeur (±2 mm) [confirmé : fiche]"),
-        ("batt_hauteur",    "36 mm",  "Hauteur (±2 mm) [confirmé : fiche]"),
+        ("batt_longueur",   "138 mm", "Longueur [mesuré]"),
+        ("batt_largeur",    "46 mm",  "Largeur [mesuré]"),
+        ("batt_hauteur",    "36 mm",  "Hauteur [mesuré]"),
         ("batt_masse",      "471 g",  "Masse avec câbles et prise (±15 g) [confirmé : fiche]"),
         ("batt_tension",    "11.1 V", "Tension nominale 3S [confirmé]"),
         ("batt_capacite",   "7.2 A*h", "Capacité [confirmé]"),

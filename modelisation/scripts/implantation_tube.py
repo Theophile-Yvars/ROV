@@ -81,11 +81,12 @@ def disposition_superposee():
     cam_l, cam_w, cam_h = v("cam_longueur"), v("cam_hauteur"), v("cam_largeur")
     pi_w, pi_l, pi_h = v("pi_largeur"), v("pi_longueur"), v("pi_hauteur")
     b_w, b_l, b_h = v("batt_largeur"), v("batt_longueur"), v("batt_hauteur")
-    zb0 = -31.0
+    zb0 = -math.sqrt(R_DISPO ** 2 - (b_w / 2) ** 2) + 0.5   # batterie au plus bas, 0.5 mm de la paroi
     zb1 = zb0 + b_h
     zp0 = zb1 + 0.5                  # plateau principal posé sur la batterie
     zp1 = zp0 + EP
-    zpi0 = zp1 + 2.0                 # entretoises 2 mm
+    zpi0 = zp1 + 0.5                 # entretoises très basses (0.5 mm)
+    pi_h = pi_h + v("pi_cooler_h")
     y_cam0 = LT - cam_w
     y_pi1 = y_cam0 - GAP
     y_pi0 = y_pi1 - pi_l
