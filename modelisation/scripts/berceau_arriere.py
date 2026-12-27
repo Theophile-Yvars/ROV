@@ -67,8 +67,11 @@ bb = fant["TMP102"][0].BoundBox
 w = val("tmp_fenetre") / 2
 piece = piece.cut(boite(bb.Center.x - w, bb.Center.x + w, bb.Center.y - w, bb.Center.y + w, n["zp0"] - 1, n["zp1"] + 1))
 
-# --- passage de câbles batterie -> plateau (arrière droit) ---
-piece = piece.cut(boite(21, 34, n["yb0"], n["yb0"] + 22, n["zp0"] - 1, n["zp1"] + 1))
+# --- passage des fils batterie -> plateau (côté batt_fils_cote) ---
+# entaille dans le coin haut du cadre arrière (relie sa fenêtre au côté de la batterie)
+piece = piece.cut(boite(*C["miroir"](n, 14, 35), y0 - 1, n["yb0"] + 1, -6, n["zp0"] + 0.01))
+# encoche dans le plateau, du début du berceau jusqu'à y = yb0 + 22
+piece = piece.cut(boite(*C["miroir"](n, 21, 34), y0 - 1, n["yb0"] + 22, n["zp0"] - 1, n["zp1"] + 1))
 
 piece = piece.removeSplitter()
 

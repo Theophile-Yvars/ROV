@@ -181,6 +181,8 @@ GROUPES = [
         ("berceau_jeu_batt",   "0.5 mm", "Jeu latéral entre batterie et rails"),
         ("berceau_y_debut",    "15 mm",  "Début du berceau côté bouchon (y) : 0-15 mm réservé aux traversées"),
         ("berceau_y_batt",     "25 mm",  "Face arrière de la batterie (y) : cadre arrière de 10 mm"),
+        ("batt_fils_l",        "120 mm", "Longueur des fils de la batterie jusqu'à l'EC5, sortie côté bouchon [mesuré]"),
+        ("batt_fils_cote",     "-1",     "Côté de sortie des fils batterie, vu vers le dôme : -1 = gauche, 1 = droite"),
         ("vis_d",              "3.4 mm", "Perçage de passage vis M3"),
         ("ecrou_plats",        "5.7 mm", "Écrou M3 sur plats + jeu (logement hexagonal)"),
         ("ecrou_ep",           "3 mm",   "Profondeur du logement d'écrou"),

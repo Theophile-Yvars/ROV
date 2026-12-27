@@ -58,7 +58,13 @@ def niveaux():
     n["bac_y0"] = n["yb1"] + val("berceau_jeu_batt") + val("berceau_cadre_ep")
     n["bac_y1"] = n["y_supcam0"] - val("berceau_cadre_ep")
     n["bac_z"] = -21.0                                # dessus du fond du bac
+    n["cote"] = 1 if val("batt_fils_cote") > 0 else -1  # côté des fils batterie (+1 droite, -1 gauche)
     return n
+
+
+def miroir(n, x0, x1):
+    """Intervalle x défini pour des fils batterie à droite, retourné si les fils sont à gauche."""
+    return (x0, x1) if n["cote"] > 0 else (-x1, -x0)
 
 
 # ---------- primitives (axe Y) ----------
@@ -172,15 +178,18 @@ def fantomes(n):
         "Camera": (boite(-cam_l / 2, cam_l / 2, n["y_cam0"], n["LT"], -cam_h / 2, cam_h / 2), (0.2, 0.2, 0.2)),
         # réserve pour les fiches USB / RJ45 branchées sur les ports de la Pi (côté arrière)
         "Fiches_Pi": (boite(-pi_w / 2, pi_w / 2, n["y_pi0"] - 20, n["y_pi0"], zp1 + 0.5, zp1 + 17), (0.5, 0.8, 0.5)),
-        # embranchement 3 sorties (traversée ESC, UBEC, lampe), arrière droit, au-dessus de l'encoche
-        # par où remonte le câble batterie. La plaque XT60 est HORS du tube, avec les ESC.
-        "Embranchement": (boite(3, 3 + val("embr_largeur"), 18, 18 + val("embr_longueur"),
+        # fils batterie : sortent au centre-haut de la face arrière, passent dans l'entaille du cadre
+        # arrière (coin haut, côté batt_fils_cote) et remontent par l'encoche du plateau ; fiche EC5 + adaptateur XT60
+        "Fiche_EC5": (boite(*miroir(n, 6, 20), 17, 47, zp1, zp1 + 12), (0.95, 0.6, 0.1)),
+        # embranchement 3 sorties (traversée ESC, UBEC, lampe), côté opposé aux fils.
+        # La plaque XT60 est HORS du tube, avec les ESC.
+        "Embranchement": (boite(*miroir(n, -26, -26 + val("embr_largeur")), 27, 27 + val("embr_longueur"),
                                 zp1, zp1 + val("embr_hauteur")), (0.8, 0.2, 0.2)),
         # capteur de température TMP102 au-dessus de la batterie (fenêtre dans le plateau)
-        "TMP102": (boite(-val("tmp_largeur") / 2, val("tmp_largeur") / 2, 60, 60 + val("tmp_longueur"),
+        "TMP102": (boite(-val("tmp_largeur") / 2, val("tmp_largeur") / 2, 90, 90 + val("tmp_longueur"),
                          zp1, zp1 + val("tmp_hauteur")), (0.3, 0.9, 0.3)),
-        # module d'alimentation (mesure courant/tension) entre batterie et embranchement, arrière gauche
-        "Alimentation": (boite(-33, -33 + val("alim_longueur"), 18, 18 + val("alim_largeur"),
+        # module d'alimentation (mesure courant/tension) entre fiche EC5 et embranchement, côté fils
+        "Alimentation": (boite(*miroir(n, 3, 3 + val("alim_longueur")), 50, 50 + val("alim_largeur"),
                                zp1, zp1 + val("alim_hauteur")), (0.9, 0.8, 0.1)),
         # bac sous la Pi : UBEC en travers, puis IMU (gauche) et ADS1115 (droite)
         "UBEC": (boite(-val("ubec_longueur") / 2, val("ubec_longueur") / 2, by0 + 1.5, by0 + 1.5 + val("ubec_largeur"),
