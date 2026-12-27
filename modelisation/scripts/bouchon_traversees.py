@@ -42,7 +42,8 @@ TRAVERSEES = [
     ("Alimentation ESC",         E, Z_BAS, L_INT, D_ENC),
     ("Purge (vent plug)",         0.0, -15.0, 10.0, D_ENC),
 ]
-FIX_BERCEAU = [(-31.0, -15.0), (31.0, -15.0)]      # trous BORGNES M3 (ne pas traverser !)
+# goujons du berceau : vis M3 x 30 + rondelle large COLLÉES sur la face intérieure (aucun perçage)
+FIX_BERCEAU = [(-val("fix_bouchon_x"), val("fix_bouchon_z")), (val("fix_bouchon_x"), val("fix_bouchon_z"))]
 
 print("Zone utile Ø%.0f | encombrement traversée Ø%.0f | entraxe mini %.0f mm"
       % (2 * R_tube, D_ENC, val("trav_entraxe_min")))
@@ -78,7 +79,7 @@ for nom, env in envs.items():
             print("  COLLISION %s / %s : %.1f mm3" % (nom, k, v))
 for (x, z) in FIX_BERCEAU:
     for nom, env in envs.items():
-        if env.common(Part.makeCylinder(3.0, 15, V(x, 0, z), V(0, 1, 0))).Volume > 1e-3:
+        if env.common(Part.makeCylinder(max(4.0, val("goujon_rondelle_d") / 2), 15, V(x, 0, z), V(0, 1, 0))).Volume > 1e-3:
             ok = False
             print("  COLLISION entretoise berceau (%.0f, %.0f) / %s" % (x, z, nom))
 print("VERDICT : %s" % ("PLAN VALIDE" if ok else "À CORRIGER"))
@@ -95,12 +96,15 @@ for (nom, x, z, L, d) in TRAVERSEES:
     gab = gab.cut(Part.makeCylinder(val("trav_trou_d") / 2, 0.6, V(x, z, EP_G - 0.6), V(0, 0, 1))
                   .cut(Part.makeCylinder(val("trav_trou_d") / 2 - 0.6, 1, V(x, z, EP_G - 0.8), V(0, 0, 1))))
 for (x, z) in FIX_BERCEAU:
-    gab = gab.cut(Part.makeCylinder(0.75, EP_G + 2, V(x, z, -1), V(0, 0, 1)))     # marquage Ø1.5
+    gab = gab.cut(Part.makeCylinder(0.75, EP_G + 2, V(x, z, -1), V(0, 0, 1)))     # repère de centre Ø1.5
+    rr = val("goujon_rondelle_d") / 2                                              # contour de la rondelle
+    gab = gab.cut(Part.makeCylinder(rr, 0.6, V(x, z, EP_G - 0.6), V(0, 0, 1))
+                  .cut(Part.makeCylinder(rr - 0.6, 1, V(x, z, EP_G - 0.8), V(0, 0, 1))))
 # encoche "HAUT" (z+) pour l'orientation
 gab = gab.cut(boite(-2, 2, R_tube - 4, R_tube + 1, -1, EP_G + 1))
 # languette de préhension en bas
 gab = gab.removeSplitter()
-print("Gabarit : disque Ø%.1f x %.0f mm, avant-trous Ø3.2 (traversées), Ø1.5 (marquage trous borgnes)"
+print("Gabarit : disque Ø%.1f x %.0f mm, avant-trous Ø3.2 (traversées), Ø1.5 + cercle gravé (repères de collage des goujons, NE PAS PERCER)"
       % (2 * (R_tube - 0.3), EP_G))
 C["enregistrer"]("gabarit_percage_bouchon", "Gabarit", gab)
 
