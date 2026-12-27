@@ -123,10 +123,10 @@ GROUPES = [
         ("trav_longueur_int", "15 mm", "Longueur qui dépasse à l'intérieur du bouchon [à confirmer]"),
         ("nb_traversees",    "6",     "RJ45 (ombilical), capteur pression, alim ESC, signaux ESC, alim lampe, purge [confirmé]"),
     ]),
-    ("Module d'alimentation (AliExpress 1005011561105241)", [
-        ("alim_longueur",  "30 mm", "Longueur du circuit [à confirmer]"),
+    ("Module d'alimentation Pixhawk (Amazon B0BCJM3R5P) : tension + courant batterie", [
+        ("alim_longueur",  "30 mm", "Longueur du circuit, sorties XT60 en queue de cochon en plus [à confirmer : format courant ~25 x 21]"),
         ("alim_largeur",   "25 mm", "Largeur du circuit [à confirmer]"),
-        ("alim_hauteur",   "10 mm", "Hauteur avec composants [à confirmer]"),
+        ("alim_hauteur",   "10 mm", "Hauteur avec composants [à confirmer : format courant ~9]"),
         ("alim_trous_x",   "0 mm",  "Entraxe des trous de fixation, si présents [à confirmer]"),
         ("alim_trous_y",   "0 mm",  "Entraxe des trous de fixation, si présents [à confirmer]"),
     ]),
@@ -138,11 +138,34 @@ GROUPES = [
         ("adc_trou_d",     "2.5 mm", "Diamètre des trous de fixation, s'il y en a [à confirmer]"),
     ]),
 
-    ("Distribution d'énergie (AliExpress 1005010193022875)", [
-        ("distrib_longueur", "50 mm", "Longueur [à confirmer : type de pièce inconnu]"),
-        ("distrib_largeur",  "20 mm", "Largeur [à confirmer]"),
-        ("distrib_hauteur",  "15 mm", "Hauteur, bornes et câbles compris [à confirmer]"),
-        ("distrib_trous_x",  "0 mm",  "Entraxe des trous de fixation, s'il y en a [à confirmer]"),
+    ("Plaque de distribution XT60 (Amazon B0GV35V79B) : HORS du tube, enrobée de résine", [
+        ("distrib_longueur", "69 mm", "Longueur de la carte, XT60 mâle d'entrée comprise [mesuré ; fiche Amazon fausse]"),
+        ("distrib_largeur",  "25 mm", "Largeur de la carte [mesuré]"),
+        ("distrib_hauteur",  "19 mm", "Carte + XT60 femelles, sans fiche [mesuré]"),
+        ("distrib_h_fiches", "40 mm", "Hauteur avec les fiches XT60 branchées [mesuré : au moins 40]"),
+        ("distrib_trous_x",  "20 mm", "Entraxe des trous dans la largeur [mesuré]"),
+        ("distrib_trous_y",  "35 mm", "Entraxe des trous dans la longueur [mesuré]"),
+        ("distrib_enrobage_ep", "3 mm", "Épaisseur de résine autour de la carte (fils soudés, sans fiches)"),
+    ]),
+
+    ("Embranchement intérieur (batterie -> traversée ESC, UBEC, lampe)", [
+        ("embr_longueur", "40 mm", "Zone réservée : doubleur XT60 ou 2 Wago 221 [à confirmer]"),
+        ("embr_largeur",  "23 mm", "Zone réservée [à confirmer]"),
+        ("embr_hauteur",  "20 mm", "Zone réservée [à confirmer]"),
+        ("nb_sorties_int", "3",    "Traversée alim ESC, UBEC, lampe"),
+    ]),
+
+    ("Capteur de température intérieure TMP102 (I2C, 3.3 V)", [
+        ("tmp_longueur", "15 mm", "Carte [confirmé : fiche]"),
+        ("tmp_largeur",  "15 mm", "Carte [confirmé : fiche]"),
+        ("tmp_hauteur",  "4 mm",  "Hauteur sans broches [à confirmer]"),
+        ("tmp_fenetre",  "10 mm", "Fenêtre dans le plateau sous le capteur (au plus près de la batterie)"),
+    ]),
+
+    ("Centrale inertielle BNO055 (GY-BNO055, Amazon B0C39ZRPZ8)", [
+        ("imu_longueur", "27 mm", "Longueur de la carte [à confirmer]"),
+        ("imu_largeur",  "20 mm", "Largeur de la carte [à confirmer]"),
+        ("imu_hauteur",  "12 mm", "Hauteur avec barrette de broches [à confirmer]"),
     ]),
 
     ("Fixation extérieure (support-core)", [

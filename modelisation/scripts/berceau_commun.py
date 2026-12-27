@@ -54,6 +54,10 @@ def niveaux():
     n["y_debut"] = val("berceau_y_debut")
     n["x_rail_in"] = n["b_w"] / 2 + val("berceau_jeu_batt")
     n["x_rail_out"] = n["x_rail_in"] + val("berceau_rail_ep")
+    # --- bac sous la Pi (module avant) : UBEC, ADS1115, IMU ---
+    n["bac_y0"] = n["yb1"] + val("berceau_jeu_batt") + val("berceau_cadre_ep")
+    n["bac_y1"] = n["y_supcam0"] - val("berceau_cadre_ep")
+    n["bac_z"] = -21.0                                # dessus du fond du bac
     return n
 
 
@@ -135,35 +139,56 @@ def fixations_jonction(y_face, cote):
     return percages, logements, pts
 
 
-def fentes_collier(cx0, cx1, cy0, cy1, n):
-    """Deux paires de fentes pour colliers de serrage autour d'un composant posé sur le plateau."""
+def fentes_collier(cx0, cx1, cy0, cy1, n, z=None, travers=False):
+    """
+    Deux paires de fentes pour colliers de serrage autour d'un composant.
+    z = (z0, z1) : épaisseur à traverser (par défaut le plateau).
+    travers=True : colliers passés dans la largeur (fentes devant/derrière le composant).
+    """
     L, W = val("collier_fente_l"), val("collier_fente_w")
+    z0, z1 = z if z else (n["zp0"] - 1, n["zp1"] + 1)
     fentes = None
-    for y in (cy0 + 8, cy1 - 8):
-        for x in (cx0 - 1.5 - W, cx1 + 1.5):
-            f = boite(x, x + W, y - L / 2, y + L / 2, n["zp0"] - 1, n["zp1"] + 1)
-            fentes = f if fentes is None else fentes.fuse(f)
+    if travers:
+        cx = (cx0 + cx1) / 2
+        boites = [(x - L / 2, x + L / 2, y, y + W) for x in (cx - (cx1 - cx0) / 4, cx + (cx1 - cx0) / 4)
+                  for y in (cy0 - 1.5 - W, cy1 + 1.5)]
+    else:
+        boites = [(x, x + W, y - L / 2, y + L / 2) for y in (cy0 + 8, cy1 - 8) for x in (cx0 - 1.5 - W, cx1 + 1.5)]
+    for (xa, xb, ya, yb) in boites:
+        f = boite(xa, xb, ya, yb, z0, z1)
+        fentes = f if fentes is None else fentes.fuse(f)
     return fentes
 
 
 def fantomes(n):
     """Volumes des composants (pour vérifier les collisions et pour l'affichage)."""
-    y_e = n["yb0"] + 3
     zp1 = n["zp1"]
     pi_w, pi_h = val("pi_largeur"), val("pi_hauteur")
     cam_l, cam_h = val("cam_longueur"), val("cam_largeur")
+    bz, by0, by1 = n["bac_z"], n["bac_y0"], n["bac_y1"]
     f = {
         "Batterie": (boite(-n["b_w"] / 2, n["b_w"] / 2, n["yb0"], n["yb1"], n["zb0"], n["zb1"]), (0.15, 0.3, 0.8)),
         "Pi5": (boite(-pi_w / 2, pi_w / 2, n["y_pi0"], n["y_pi1"], n["zpi0"], n["zpi0"] + pi_h), (0.1, 0.6, 0.2)),
         "Camera": (boite(-cam_l / 2, cam_l / 2, n["y_cam0"], n["LT"], -cam_h / 2, cam_h / 2), (0.2, 0.2, 0.2)),
-        "UBEC": (boite(-27, -27 + val("ubec_largeur"), y_e, y_e + val("ubec_longueur"), zp1, zp1 + val("ubec_hauteur")), (0.9, 0.5, 0.1)),
-        "ADS1115": (boite(2, 2 + val("adc_largeur"), y_e, y_e + val("adc_longueur"), zp1, zp1 + val("adc_hauteur")), (0.6, 0.1, 0.6)),
-        # colonne gauche : UBEC puis alimentation ; colonne droite : ADS1115 puis distribution
-        "Alimentation": (boite(-27, -27 + val("alim_largeur"), y_e + val("ubec_longueur") + 3,
-                               y_e + val("ubec_longueur") + 3 + val("alim_longueur"), zp1, zp1 + val("alim_hauteur")), (0.9, 0.8, 0.1)),
-        "Distribution": (boite(3, 3 + val("distrib_largeur"), y_e + val("adc_longueur") + 3,
-                               y_e + val("adc_longueur") + 3 + val("distrib_longueur"),
-                               zp1, zp1 + val("distrib_hauteur")), (0.8, 0.2, 0.2)),
+        # réserve pour les fiches USB / RJ45 branchées sur les ports de la Pi (côté arrière)
+        "Fiches_Pi": (boite(-pi_w / 2, pi_w / 2, n["y_pi0"] - 20, n["y_pi0"], zp1 + 0.5, zp1 + 17), (0.5, 0.8, 0.5)),
+        # embranchement 3 sorties (traversée ESC, UBEC, lampe), arrière droit, au-dessus de l'encoche
+        # par où remonte le câble batterie. La plaque XT60 est HORS du tube, avec les ESC.
+        "Embranchement": (boite(3, 3 + val("embr_largeur"), 18, 18 + val("embr_longueur"),
+                                zp1, zp1 + val("embr_hauteur")), (0.8, 0.2, 0.2)),
+        # capteur de température TMP102 au-dessus de la batterie (fenêtre dans le plateau)
+        "TMP102": (boite(-val("tmp_largeur") / 2, val("tmp_largeur") / 2, 60, 60 + val("tmp_longueur"),
+                         zp1, zp1 + val("tmp_hauteur")), (0.3, 0.9, 0.3)),
+        # module d'alimentation (mesure courant/tension) entre batterie et embranchement, arrière gauche
+        "Alimentation": (boite(-33, -33 + val("alim_longueur"), 18, 18 + val("alim_largeur"),
+                               zp1, zp1 + val("alim_hauteur")), (0.9, 0.8, 0.1)),
+        # bac sous la Pi : UBEC en travers, puis IMU (gauche) et ADS1115 (droite)
+        "UBEC": (boite(-val("ubec_longueur") / 2, val("ubec_longueur") / 2, by0 + 1.5, by0 + 1.5 + val("ubec_largeur"),
+                       bz, bz + val("ubec_hauteur")), (0.9, 0.5, 0.1)),
+        "IMU": (boite(-27, -27 + val("imu_longueur"), by1 - 0.5 - val("imu_largeur"), by1 - 0.5,
+                      bz, bz + val("imu_hauteur")), (0.2, 0.7, 0.9)),
+        "ADS1115": (boite(3, 3 + val("adc_longueur"), by1 - 0.5 - val("adc_largeur"), by1 - 0.5,
+                          bz, bz + val("adc_hauteur")), (0.6, 0.1, 0.6)),
     }
     return f
 

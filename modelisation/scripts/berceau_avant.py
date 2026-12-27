@@ -8,7 +8,10 @@ Module avant :
   - plateau avec grande ouverture sous la Pi (soudures traversantes) et 4 îlots d'appui
     percés pour vis M2.5 autotaraudeuses ; ports de la Pi orientés vers l'arrière
   - cadre avant qui reçoit le support caméra (2 vis M3 + écrous)
-  Impression : à l'envers, dessus du plateau sur le lit, sans support.
+  - bac sous la Pi, entre la butée batterie et le cadre avant : UBEC (en travers), IMU BNO055
+    et ADS1115, tenus par colliers ; encoches latérales dans le plateau pour monter les câbles
+  Impression : à l'envers, dessus du plateau sur le lit. Le fond du bac fait un pont de ~47 mm
+  entre deux cadres (bon refroidissement, ou supports sous le fond).
 
 Support caméra (pièce séparée) :
   - plaque verticale, objectif sur l'axe du tube au plan du dôme
@@ -34,8 +37,10 @@ print("Module avant : y de %.1f à %.1f mm -> longueur %.1f mm" % (y0, y_fin, y_
 piece = C["cadre"](n, y0, EPc, "ouvert")                                   # jonction
 y_butee = n["yb1"] + val("berceau_jeu_batt")
 piece = piece.fuse(C["cadre"](n, y_butee, EPc, "butee"))                  # butée avant batterie
-y_mil = (y_butee + EPc + y_fin - EPc) / 2 - EPc / 2
-piece = piece.fuse(C["cadre"](n, y_mil, EPc, "plein"))                    # cadre intermédiaire
+# bac sous la Pi (remplace l'ancien cadre intermédiaire plein)
+bz = n["bac_z"]
+fond = boite(-50, 50, n["bac_y0"] - 0.1, n["bac_y1"] + 0.1, bz - 2, bz).common(cyl(n["R_ext"], 0, n["LT"]))
+piece = piece.fuse(fond)
 
 # cadre avant : disque plein sous le plateau, fenêtre centrale pour le câble caméra
 y_cav = y_fin - EPc
@@ -75,6 +80,17 @@ fix_cam = [(-19.0, -10.0), (19.0, -10.0)]
 for (x, z) in fix_cam:
     piece = piece.cut(trou_y(x, z, y_cav - 1, EPc + 2, val("vis_d")))
     piece = piece.cut(hexagone_y(x, z, y_cav - 0.01, val("ecrou_ep"), val("ecrou_plats")))
+
+# fentes pour colliers dans le fond du bac
+fant = C["fantomes"](n)
+zf = (bz - 3, bz + 1)
+for nom, travers in (("UBEC", True), ("IMU", False), ("ADS1115", True)):
+    bb = fant[nom][0].BoundBox
+    piece = piece.cut(C["fentes_collier"](bb.XMin, bb.XMax, bb.YMin, bb.YMax, n, z=zf, travers=travers))
+# encoches latérales dans le plateau : câbles du bac vers la Pi
+for sx in (-1, 1):
+    xa, xb = sorted((sx * 30.0, sx * 37.0))
+    piece = piece.cut(boite(xa, xb, n["bac_y0"] + 2, n["bac_y0"] + 16, n["zp0"] - 1, n["zp1"] + 1))
 
 piece = piece.removeSplitter()
 
