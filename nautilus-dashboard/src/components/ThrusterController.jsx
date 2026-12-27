@@ -1,5 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
-import * as ROSLIB from 'roslib'; // Import direct
+import * as ROSLIB from 'roslib';
+
+const MOTOR_KEYS = ['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','w','W','s','S'];
 
 const ThrusterController = ({ rovIp }) => {
   const [connected, setConnected] = useState(false);
@@ -9,11 +11,9 @@ const ThrusterController = ({ rovIp }) => {
   const cmdVelTopicRef = useRef(null);
   const activeKeysRef = useRef({});
 
-  // Fonction de publication corrigée
   const publishMessage = (linearX, linearZ, angularZ) => {
     if (!cmdVelTopicRef.current) return;
 
-    // On crée un objet JSON simple au lieu d'un constructeur
     const twistStampedMessage = {
       header: {
         stamp: { 
@@ -28,8 +28,6 @@ const ThrusterController = ({ rovIp }) => {
       }
     };
 
-    // NE PAS faire : new ROSLIB.Message(...)
-    // ROSLIB.Topic.publish accepte directement l'objet JSON
     console.log("📤 Publication directe :", twistStampedMessage);
     cmdVelTopicRef.current.publish(twistStampedMessage);
   };
@@ -45,13 +43,11 @@ const ThrusterController = ({ rovIp }) => {
       console.log('✅ Connecté au Rosbridge');
       setConnected(true);
       
-      // Initialisation du Topic
       cmdVelTopicRef.current = new ROSLIB.Topic({
         ros: ros,
         name: '/rov/cmd_vel_input',
         messageType: 'geometry_msgs/msg/TwistStamped'
       });
-      // Annonce nécessaire pour ROS
       cmdVelTopicRef.current.advertise();
     });
 
@@ -61,19 +57,21 @@ const ThrusterController = ({ rovIp }) => {
     return () => ros.close();
   }, [rovIp]);
 
-  // 2. Gestion des touches
+  // 2. Gestion des touches — uniquement les touches moteur
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (!MOTOR_KEYS.includes(e.code) && !MOTOR_KEYS.includes(e.key)) return;
       activeKeysRef.current[e.code] = true;
-      activeKeysRef.current[e.key] = true;
+      activeKeysRef.current[e.key]  = true;
     };
 
     const handleKeyUp = (e) => {
+      if (!MOTOR_KEYS.includes(e.code) && !MOTOR_KEYS.includes(e.key)) return;
       activeKeysRef.current[e.code] = false;
-      activeKeysRef.current[e.key] = false;
-      
+      activeKeysRef.current[e.key]  = false;
+
       const keys = activeKeysRef.current;
-      if (!keys['ArrowUp'] && !keys['ArrowDown'] && !keys['ArrowLeft'] && !keys['ArrowRight'] && 
+      if (!keys['ArrowUp'] && !keys['ArrowDown'] && !keys['ArrowLeft'] && !keys['ArrowRight'] &&
           !keys['KeyW'] && !keys['KeyS'] && !keys['w'] && !keys['s']) {
         publishMessage(0.0, 0.0, 0.0);
       }
@@ -95,12 +93,12 @@ const ThrusterController = ({ rovIp }) => {
       const keys = activeKeysRef.current;
       let linearX = 0.0, linearZ = 0.0, angularZ = 0.0;
 
-      if (keys['ArrowUp'] || keys['w'] || keys['W']) linearX = 1.0;
+      if (keys['ArrowUp']   || keys['w'] || keys['W']) linearX =  1.0;
       if (keys['ArrowDown'] || keys['s'] || keys['S']) linearX = -1.0;
-      if (keys['ArrowLeft']) angularZ = -1.0;
-      if (keys['ArrowRight']) angularZ = 1.0;
-      if (keys['KeyW'] || keys['Up']) linearZ = 1.0;
-      if (keys['KeyS'] || keys['Down']) linearZ = -1.0;
+      if (keys['ArrowLeft'])                           angularZ = -1.0;
+      if (keys['ArrowRight'])                          angularZ =  1.0;
+      if (keys['KeyW'])                                linearZ  =  1.0;
+      if (keys['KeyS'])                                linearZ  = -1.0;
 
       if (linearX !== 0 || angularZ !== 0 || linearZ !== 0) {
         setDebugKey(`X:${linearX} Z:${linearZ} Y:${angularZ}`);
@@ -108,7 +106,7 @@ const ThrusterController = ({ rovIp }) => {
       } else {
         setDebugKey("Neutre");
       }
-    }, 100); 
+    }, 100);
 
     return () => clearInterval(interval);
   }, [connected]);

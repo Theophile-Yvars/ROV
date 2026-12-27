@@ -4,6 +4,7 @@ import Video from './components/Video';
 import TelemetryOverlay from './components/TelemetryOverlay';
 import ThrusterController from './components/ThrusterController';
 import CameraTiltControl from './components/CameraTiltControl';
+import LightControl from './components/LightControl';
 
 function App() {
   const [isConnected] = useState(true);
@@ -30,6 +31,7 @@ function App() {
 
         <ThrusterController rovIp={rovIp} />
         <CameraTiltControl />
+        <LightControl />
 
         {/* HUD de Télémétrie par-dessus (Z-INDEX 20) */}
         <TelemetryOverlay 
